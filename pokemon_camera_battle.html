@@ -32,6 +32,7 @@
     }
     button:active { transform: scale(0.96); }
     .btn-primary { background: #e53e3e; color: #fff; }
+    .btn-pvp { background: #805ad5; color: #fff; }
     .btn-secondary { background: #3182ce; color: #fff; }
     .btn-setting {
       background: transparent; color: #a0aec0; font-size: 0.85rem;
@@ -41,7 +42,11 @@
       background: #ecc94b; color: #1a202c; margin-top: 6px; text-align: left;
       border: 2px solid #b7791f; box-shadow: 0 3px 0 #b7791f;
     }
-    .btn-skill:active { transform: translateY(2px); box-shadow: 0 1px 0 #b7791f; }
+    .btn-skill.p2-skill {
+      background: #b794f4; color: #1a202c;
+      border: 2px solid #553c9a; box-shadow: 0 3px 0 #553c9a;
+    }
+    .btn-skill:active { transform: translateY(2px); }
     .btn-skill:disabled { opacity: 0.5; cursor: not-allowed; }
 
     /* 카메라 영역 */
@@ -57,14 +62,14 @@
 
     /* 배틀 필드 */
     .battle-stage {
-      position: relative; height: 245px; border-radius: 12px; margin-bottom: 10px;
+      position: relative; height: 255px; border-radius: 12px; margin-bottom: 10px;
       background: linear-gradient(180deg, #63b3ed 0%, #bee3f8 52%, #68d391 52%, #38a169 100%);
       border: 3px solid #1a202c; overflow: hidden;
     }
     .platform {
       position: absolute; border-radius: 50%; background: rgba(0, 0, 0, 0.22);
     }
-    .platform.enemy { width: 110px; height: 28px; top: 82px; right: 26px; }
+    .platform.enemy { width: 118px; height: 28px; top: 96px; right: 20px; }
     .platform.player { width: 125px; height: 30px; bottom: 14px; left: 18px; }
 
     .sprite {
@@ -72,14 +77,22 @@
       filter: drop-shadow(0 6px 4px rgba(0,0,0,0.35));
       animation: idleBounce 1.8s ease-in-out infinite;
     }
-    .sprite.enemy { top: 22px; right: 48px; font-size: 3.6rem; }
+    .sprite.enemy { top: 8px; right: 28px; font-size: 3.6rem; }
     .sprite.player { bottom: 22px; left: 32px; animation-delay: 0.4s; }
 
+    /* 공식 느낌의 상대 포켓몬 이미지 */
+    .enemy-img {
+      width: 104px; height: 104px; object-fit: contain; display: block;
+    }
+
     /* 찍은 카드 이미지 스타일 */
-    .player-card-img {
-      width: 92px; height: 124px; object-fit: cover;
+    .card-img {
+      width: 84px; height: 112px; object-fit: cover;
       border-radius: 8px; border: 3px solid #fbd38d;
       background: #1a202c; display: block;
+    }
+    .card-img.p2 {
+      border-color: #b794f4;
     }
 
     @keyframes idleBounce {
@@ -91,11 +104,12 @@
     .hud {
       position: absolute; background: rgba(255, 255, 255, 0.94); color: #1a202c;
       padding: 6px 10px; border-radius: 10px; border: 2px solid #2d3748;
-      width: 48%; box-shadow: 0 3px 0 rgba(0,0,0,0.2);
+      width: 49%; box-shadow: 0 3px 0 rgba(0,0,0,0.2);
     }
     .hud.enemy { top: 10px; left: 10px; }
     .hud.player { bottom: 10px; right: 10px; }
-    .hud-header { display: flex; justify-content: space-between; font-weight: bold; font-size: 0.85rem; margin-bottom: 4px; }
+    .hud.active-turn { border-color: #e53e3e; box-shadow: 0 0 0 2px #fbd38d; }
+    .hud-header { display: flex; justify-content: space-between; font-weight: bold; font-size: 0.82rem; margin-bottom: 4px; }
     .hp-bar-bg { width: 100%; height: 10px; background: #cbd5e0; border-radius: 6px; overflow: hidden; border: 1px solid #4a5568; }
     .hp-bar { height: 100%; background: #48bb78; transition: width 0.45s ease; }
     .hp-bar.mid { background: #ecc94b; }
@@ -146,7 +160,7 @@
     .summon-overlay {
       position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
       display: none; flex-direction: column; align-items: center; justify-content: center;
-      z-index: 50; color: #fff; font-size: 1.3rem; font-weight: bold;
+      z-index: 50; color: #fff; font-size: 1.3rem; font-weight: bold; text-align: center; padding: 16px;
     }
     .summon-overlay.show { display: flex; }
     .pokeball {
@@ -180,6 +194,13 @@
       100% { opacity: 0; }
     }
 
+    .turn-badge {
+      display: inline-block; padding: 3px 8px; border-radius: 6px;
+      font-size: 0.78rem; font-weight: bold; margin-bottom: 6px;
+      background: #ecc94b; color: #1a202c;
+    }
+    .turn-badge.p2 { background: #b794f4; }
+
     .log-box {
       background: #171923; border: 2px solid #fbd38d; border-radius: 10px;
       padding: 12px; min-height: 70px; font-size: 0.95rem; line-height: 1.4;
@@ -212,13 +233,14 @@
         </select>
       </div>
 
-      <button class="btn-primary" onclick="startMatch()">⚔️ 대결 시작하기 (랜덤 상대 등장)</button>
+      <button class="btn-primary" onclick="startMatch('cpu')">⚔️ 혼자하기 (랜덤 상대와 대결)</button>
+      <button class="btn-pvp" onclick="startMatch('pvp')">👥 둘이하기 (1:1 카드 대전)</button>
       <button class="btn-setting" id="btnToggleSettings" onclick="toggleSettings()" style="display:none;">⚙️ API 키 / 모델 설정 바꾸기</button>
     </div>
 
     <!-- 2. 카메라 소환 화면 -->
     <div id="screen-camera" class="screen">
-      <div class="log-box" id="cameraMsg">야생의 포켓몬이 나타났다!<br>카드를 네모 안에 맞추고 <b>소환</b> 버튼을 누르세요!</div>
+      <div class="log-box" id="cameraMsg">카드를 네모 안에 맞추고 <b>소환</b> 버튼을 누르세요!</div>
       <div class="camera-box">
         <video id="video" autoplay playsinline></video>
         <div class="guide-frame"></div>
@@ -234,345 +256,10 @@
         <div class="platform enemy"></div>
         <div class="platform player"></div>
 
-        <div class="sprite enemy" id="enemySprite">🔥</div>
+        <div class="sprite enemy" id="enemySprite"></div>
         <div class="sprite player" id="playerSprite">
-          <img id="playerCardImg" class="player-card-img" src="" alt="내 포켓몬 카드" />
+          <img id="playerCardImg" class="card-img" src="" alt="1P 포켓몬 카드" />
         </div>
 
-        <div class="hud enemy">
-          <div class="hud-header"><span id="enemyName">상대</span><span>Lv.50</span></div>
-          <div class="hp-bar-bg"><div class="hp-bar" id="enemyHpBar" style="width:100%"></div></div>
-          <div class="hp-num" id="enemyHpText">0/0</div>
-        </div>
-
-        <div class="hud player">
-          <div class="hud-header"><span id="playerName">내 포켓몬</span><span>Lv.50</span></div>
-          <div class="hp-bar-bg"><div class="hp-bar" id="playerHpBar" style="width:100%"></div></div>
-          <div class="hp-num" id="playerHpText">0/0</div>
-        </div>
-      </div>
-
-      <div class="log-box" id="battleLog"></div>
-      <div id="skillButtons"></div>
-      <button class="btn-secondary" id="btnRestart" style="display:none;" onclick="startMatch()">🔄 다음 상대와 대결하기</button>
-      <button class="btn-secondary" onclick="goHome()">처음으로</button>
-    </div>
-  </div>
-
-  <canvas id="canvas" style="display:none;"></canvas>
-
-  <script>
-    const ENEMY_POOL = [
-      { name: "리자몽", emoji: "🐉", maxHp: 150, hp: 150, moves: [{ name: "화염방사", damage: 35 }, { name: "불대문자", damage: 50 }] },
-      { name: "거북왕", emoji: "🐢", maxHp: 140, hp: 140, moves: [{ name: "물대포", damage: 30 }, { name: "하이드로펌프", damage: 45 }] },
-      { name: "이상해꽃", emoji: "🌿", maxHp: 140, hp: 140, moves: [{ name: "잎날가르기", damage: 30 }, { name: "솔라빔", damage: 45 }] },
-      { name: "뮤츠", emoji: "🔮", maxHp: 160, hp: 160, moves: [{ name: "염동력", damage: 35 }, { name: "사이코브레이크", damage: 55 }] },
-      { name: "피카츄", emoji: "⚡", maxHp: 100, hp: 100, moves: [{ name: "전기쇼크", damage: 25 }, { name: "10만볼트", damage: 40 }] }
-    ];
-
-    let stream = null;
-    let enemy = null;
-    let player = null;
-    let isBusy = false;
-
-    window.onload = () => {
-      const savedKey = localStorage.getItem("gemini_api_key");
-      const savedModel = localStorage.getItem("gemini_model");
-      if (savedModel) document.getElementById("modelSelect").value = savedModel;
-      if (savedKey) {
-        document.getElementById("apiKeyInput").value = savedKey;
-        document.getElementById("apiSettingsBox").style.display = "none";
-        document.getElementById("btnToggleSettings").style.display = "block";
-      }
-    };
-
-    function toggleSettings() {
-      const box = document.getElementById("apiSettingsBox");
-      box.style.display = (box.style.display === "none") ? "block" : "none";
-    }
-
-    function showScreen(id) {
-      document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
-      document.getElementById(id).classList.add("active");
-    }
-
-    function speak(text) {
-      if (!("speechSynthesis" in window)) return;
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = "ko-KR";
-      u.rate = 1.1;
-      u.pitch = 1.15;
-      window.speechSynthesis.speak(u);
-    }
-
-    function triggerFlash() {
-      const el = document.getElementById("flashScreen");
-      el.classList.remove("active");
-      void el.offsetWidth;
-      el.classList.add("active");
-    }
-
-    function showDamagePopup(targetSide, amount) {
-      const stage = document.getElementById("battleStage");
-      const pop = document.createElement("div");
-      pop.className = "dmg-popup";
-      pop.innerText = `-${amount}!`;
-      if (targetSide === "enemy") {
-        pop.style.top = "36px";
-        pop.style.right = "60px";
-      } else {
-        pop.style.bottom = "85px";
-        pop.style.left = "58px";
-      }
-      stage.appendChild(pop);
-      setTimeout(() => pop.remove(), 950);
-    }
-
-    async function startMatch() {
-      const apiKey = document.getElementById("apiKeyInput").value.trim();
-      const model = document.getElementById("modelSelect").value;
-      if (!apiKey) {
-        document.getElementById("apiSettingsBox").style.display = "block";
-        alert("먼저 Gemini API 키를 입력해 주세요!");
-        return;
-      }
-      localStorage.setItem("gemini_api_key", apiKey);
-      localStorage.setItem("gemini_model", model);
-      document.getElementById("apiSettingsBox").style.display = "none";
-      document.getElementById("btnToggleSettings").style.display = "block";
-
-      const picked = ENEMY_POOL[Math.floor(Math.random() * ENEMY_POOL.length)];
-      enemy = JSON.parse(JSON.stringify(picked));
-      document.getElementById("cameraMsg").innerHTML =
-        `야생의 <b>${enemy.name}</b>(이)가 나타났다!<br>카드를 네모 안에 맞추고 소환 버튼을 누르세요!`;
-
-      showScreen("screen-camera");
-      await openCamera();
-    }
-
-    async function openCamera() {
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "environment" },
-          audio: false
-        });
-        document.getElementById("video").srcObject = stream;
-      } catch (err) {
-        alert("카메라를 열 수 없습니다. HTTPS 환경인지, 카메라 권한을 허용했는지 확인해 주세요.");
-      }
-    }
-
-    function stopCamera() {
-      if (stream) {
-        stream.getTracks().forEach(t => t.stop());
-        stream = null;
-      }
-    }
-
-    function goHome() {
-      stopCamera();
-      showScreen("screen-home");
-    }
-
-    async function captureAndScan() {
-      const apiKey = localStorage.getItem("gemini_api_key");
-      const model = localStorage.getItem("gemini_model") || document.getElementById("modelSelect").value;
-      const video = document.getElementById("video");
-      const canvas = document.getElementById("canvas");
-
-      const scale = Math.min(1, 640 / (video.videoWidth || 640));
-      canvas.width = (video.videoWidth || 640) * scale;
-      canvas.height = (video.videoHeight || 480) * scale;
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-      const fullDataUrl = canvas.toDataURL("image/jpeg", 0.85);
-      const base64Image = fullDataUrl.split(",")[1];
-
-      document.getElementById("loadingText").style.display = "block";
-      document.getElementById("btnCapture").disabled = true;
-
-      const prompt = `
-이 이미지 속 포켓몬 카드를 읽어서 아래 JSON 형식으로만 정확히 답해줘. 마크다운 백틱 없이 순수 JSON만 출력해.
-만약 숫자 데미지가 없는 기술이면 damage를 20으로 넣어줘. 기술이 없으면 기본 기술 1~2개를 만들어줘.
-{
-  "name": "포켓몬 이름(한국어)",
-  "hp": 100,
-  "moves": [
-    { "name": "기술명1", "damage": 30 },
-    { "name": "기술명2", "damage": 50 }
-  ]
-}`;
-
-      try {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{
-                parts: [
-                  { text: prompt },
-                  { inline_data: { mime_type: "image/jpeg", data: base64Image } }
-                ]
-              }]
-            })
-          }
-        );
-
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error?.message || "API 호출 오류");
-
-        let text = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
-        text = text.replace(/```json|```/g, "").trim();
-        const parsed = JSON.parse(text);
-
-        player = {
-          name: parsed.name || "내 포켓몬",
-          imgSrc: fullDataUrl,
-          maxHp: Number(parsed.hp) || 100,
-          hp: Number(parsed.hp) || 100,
-          moves: (parsed.moves && parsed.moves.length > 0)
-            ? parsed.moves.map(m => ({ name: m.name, damage: Number(m.damage) || 20 }))
-            : [{ name: "몸통박치기", damage: 20 }]
-        };
-
-        stopCamera();
-        playSummonAnimation();
-      } catch (err) {
-        alert("카드 인식에 실패했어요. 카드를 더 가까이 밝은 곳에서 다시 찍어주세요!\n(" + err.message + ")");
-      } finally {
-        document.getElementById("loadingText").style.display = "none";
-        document.getElementById("btnCapture").disabled = false;
-      }
-    }
-
-    function playSummonAnimation() {
-      const overlay = document.getElementById("summonOverlay");
-      const shout = `가라! ${player.name}! 너로 정했다!`;
-      document.getElementById("summonText").innerText = shout;
-      overlay.classList.add("show");
-      speak(shout);
-
-      setTimeout(() => {
-        triggerFlash();
-        overlay.classList.remove("show");
-        startBattle();
-      }, 1150);
-    }
-
-    function startBattle() {
-      showScreen("screen-battle");
-      document.getElementById("btnRestart").style.display = "none";
-
-      const eSprite = document.getElementById("enemySprite");
-      const pSprite = document.getElementById("playerSprite");
-      eSprite.className = "sprite enemy";
-      pSprite.className = "sprite player";
-      eSprite.innerText = enemy.emoji;
-      document.getElementById("playerCardImg").src = player.imgSrc;
-
-      updateBars();
-      renderSkills();
-      document.getElementById("battleLog").innerText = `가라! ${player.name}! 너로 정했다!`;
-      isBusy = false;
-    }
-
-    function setHpBar(elId, pct) {
-      const bar = document.getElementById(elId);
-      bar.style.width = pct + "%";
-      bar.className = "hp-bar" + (pct < 25 ? " low" : pct < 55 ? " mid" : "");
-    }
-
-    function updateBars() {
-      document.getElementById("enemyName").innerText = enemy.name;
-      document.getElementById("enemyHpText").innerText = `${enemy.hp}/${enemy.maxHp}`;
-      setHpBar("enemyHpBar", Math.max(0, (enemy.hp / enemy.maxHp) * 100));
-
-      document.getElementById("playerName").innerText = player.name;
-      document.getElementById("playerHpText").innerText = `${player.hp}/${player.maxHp}`;
-      setHpBar("playerHpBar", Math.max(0, (player.hp / player.maxHp) * 100));
-    }
-
-    function renderSkills() {
-      const box = document.getElementById("skillButtons");
-      box.innerHTML = "";
-      player.moves.forEach(m => {
-        const btn = document.createElement("button");
-        btn.className = "btn-skill";
-        btn.innerText = `⚡ ${m.name} (데미지 ${m.damage})`;
-        btn.onclick = () => useMove(m);
-        box.appendChild(btn);
-      });
-    }
-
-    function setSkillsDisabled(disabled) {
-      document.querySelectorAll(".btn-skill").forEach(b => b.disabled = disabled);
-    }
-
-    function playAnim(elId, animClass) {
-      const el = document.getElementById(elId);
-      el.classList.remove(animClass);
-      void el.offsetWidth;
-      el.classList.add(animClass);
-    }
-
-    function useMove(move) {
-      if (isBusy) return;
-      isBusy = true;
-      setSkillsDisabled(true);
-
-      document.getElementById("battleLog").innerText = `${player.name}의 ${move.name}!`;
-      speak(`${player.name}, ${move.name}!`);
-      playAnim("playerSprite", "lunge-player");
-
-      setTimeout(() => {
-        triggerFlash();
-        enemy.hp = Math.max(0, enemy.hp - move.damage);
-        playAnim("enemySprite", "hit-shake");
-        showDamagePopup("enemy", move.damage);
-        updateBars();
-        document.getElementById("battleLog").innerText = `${enemy.name}에게 ${move.damage}의 데미지를 주었다!`;
-
-        if (enemy.hp <= 0) {
-          setTimeout(() => {
-            document.getElementById("enemySprite").classList.add("faint");
-            document.getElementById("battleLog").innerText = `🎉 승리! ${enemy.name}(이)가 쓰러졌다!`;
-            speak(`야호! ${player.name}의 승리!`);
-            document.getElementById("btnRestart").style.display = "block";
-          }, 700);
-          return;
-        }
-
-        setTimeout(() => {
-          const eMove = enemy.moves[Math.floor(Math.random() * enemy.moves.length)];
-          document.getElementById("battleLog").innerText = `${enemy.name}의 ${eMove.name}!`;
-          playAnim("enemySprite", "lunge-enemy");
-
-          setTimeout(() => {
-            triggerFlash();
-            player.hp = Math.max(0, player.hp - eMove.damage);
-            playAnim("playerSprite", "hit-shake");
-            showDamagePopup("player", eMove.damage);
-            updateBars();
-            document.getElementById("battleLog").innerText = `${player.name}(이)가 ${eMove.damage}의 데미지를 입었다!`;
-
-            if (player.hp <= 0) {
-              setTimeout(() => {
-                document.getElementById("playerSprite").classList.add("faint");
-                document.getElementById("battleLog").innerText = `💦 ${player.name}(이)가 쓰러졌다... 다시 도전해 보세요!`;
-                document.getElementById("btnRestart").style.display = "block";
-              }, 700);
-            } else {
-              isBusy = false;
-              setSkillsDisabled(false);
-            }
-          }, 300);
-        }, 1200);
-      }, 300);
-    }
-  </script>
-</body>
-</html>
+        <div class="hud enemy" id="enemyHud">
+          <div class="hud-header"><span id="enemyName">
