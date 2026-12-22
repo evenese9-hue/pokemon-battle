@@ -9,10 +9,12 @@
     body {
       margin: 0; padding: 12px; background: #1a202c; color: #fff;
       display: flex; flex-direction: column; align-items: center; min-height: 100vh;
+      overflow-x: hidden;
     }
     .container {
-      width: 100%; max-width: 480px; background: #2d3748;
-      border-radius: 16px; padding: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+      position: relative; width: 100%; max-width: 480px; background: #2d3748;
+      border-radius: 16px; padding: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+      overflow: hidden;
     }
     h1 { margin: 0 0 12px; font-size: 1.3rem; text-align: center; color: #fbd38d; }
     .screen { display: none; }
@@ -28,10 +30,18 @@
       font-size: 1rem; font-weight: bold; cursor: pointer; margin-top: 8px;
       transition: transform 0.1s;
     }
-    button:active { transform: scale(0.97); }
+    button:active { transform: scale(0.96); }
     .btn-primary { background: #e53e3e; color: #fff; }
     .btn-secondary { background: #3182ce; color: #fff; }
-    .btn-skill { background: #ecc94b; color: #1a202c; margin-top: 6px; text-align: left; }
+    .btn-setting {
+      background: transparent; color: #a0aec0; font-size: 0.85rem;
+      margin-top: 12px; padding: 6px; text-decoration: underline;
+    }
+    .btn-skill {
+      background: #ecc94b; color: #1a202c; margin-top: 6px; text-align: left;
+      border: 2px solid #b7791f; box-shadow: 0 3px 0 #b7791f;
+    }
+    .btn-skill:active { transform: translateY(2px); box-shadow: 0 1px 0 #b7791f; }
     .btn-skill:disabled { opacity: 0.5; cursor: not-allowed; }
 
     /* 카메라 영역 */
@@ -45,47 +55,165 @@
       border-radius: 12px; pointer-events: none;
     }
 
-    /* 배틀 UI */
-    .fighter {
-      background: #1a202c; padding: 12px; border-radius: 12px; margin-bottom: 10px;
-      border: 2px solid #4a5568;
+    /* 배틀 필드 */
+    .battle-stage {
+      position: relative; height: 245px; border-radius: 12px; margin-bottom: 10px;
+      background: linear-gradient(180deg, #63b3ed 0%, #bee3f8 52%, #68d391 52%, #38a169 100%);
+      border: 3px solid #1a202c; overflow: hidden;
     }
-    .fighter.hit { animation: shake 0.3s; border-color: #fc8181; }
-    @keyframes shake {
-      0%, 100% { transform: translateX(0); }
-      25% { transform: translateX(-8px); }
-      75% { transform: translateX(8px); }
+    .platform {
+      position: absolute; border-radius: 50%; background: rgba(0, 0, 0, 0.22);
     }
-    .fighter-header { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 6px; }
-    .hp-bar-bg { width: 100%; height: 16px; background: #4a5568; border-radius: 8px; overflow: hidden; }
-    .hp-bar { height: 100%; background: #48bb78; transition: width 0.4s ease; }
+    .platform.enemy { width: 110px; height: 28px; top: 82px; right: 26px; }
+    .platform.player { width: 125px; height: 30px; bottom: 14px; left: 18px; }
+
+    .sprite {
+      position: absolute; user-select: none;
+      filter: drop-shadow(0 6px 4px rgba(0,0,0,0.35));
+      animation: idleBounce 1.8s ease-in-out infinite;
+    }
+    .sprite.enemy { top: 22px; right: 48px; font-size: 3.6rem; }
+    .sprite.player { bottom: 22px; left: 32px; animation-delay: 0.4s; }
+
+    /* 찍은 카드 이미지 스타일 */
+    .player-card-img {
+      width: 92px; height: 124px; object-fit: cover;
+      border-radius: 8px; border: 3px solid #fbd38d;
+      background: #1a202c; display: block;
+    }
+
+    @keyframes idleBounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    /* 상태창 (HP 바) */
+    .hud {
+      position: absolute; background: rgba(255, 255, 255, 0.94); color: #1a202c;
+      padding: 6px 10px; border-radius: 10px; border: 2px solid #2d3748;
+      width: 48%; box-shadow: 0 3px 0 rgba(0,0,0,0.2);
+    }
+    .hud.enemy { top: 10px; left: 10px; }
+    .hud.player { bottom: 10px; right: 10px; }
+    .hud-header { display: flex; justify-content: space-between; font-weight: bold; font-size: 0.85rem; margin-bottom: 4px; }
+    .hp-bar-bg { width: 100%; height: 10px; background: #cbd5e0; border-radius: 6px; overflow: hidden; border: 1px solid #4a5568; }
+    .hp-bar { height: 100%; background: #48bb78; transition: width 0.45s ease; }
+    .hp-bar.mid { background: #ecc94b; }
     .hp-bar.low { background: #f56565; }
+    .hp-num { text-align: right; font-size: 0.72rem; font-weight: bold; margin-top: 2px; color: #4a5568; }
+
+    /* 공격 & 피격 애니메이션 */
+    .lunge-player { animation: lungePlayer 0.35s ease !important; }
+    @keyframes lungePlayer {
+      0% { transform: translate(0, 0) scale(1); }
+      40% { transform: translate(85px, -55px) scale(1.15); }
+      100% { transform: translate(0, 0) scale(1); }
+    }
+    .lunge-enemy { animation: lungeEnemy 0.35s ease !important; }
+    @keyframes lungeEnemy {
+      0% { transform: translate(0, 0) scale(1); }
+      40% { transform: translate(-75px, 45px) scale(1.18); }
+      100% { transform: translate(0, 0) scale(1); }
+    }
+    .hit-shake { animation: hitShake 0.4s ease !important; }
+    @keyframes hitShake {
+      0%, 100% { transform: translateX(0); filter: brightness(1); }
+      20% { transform: translateX(-10px); filter: brightness(2.5); }
+      40% { transform: translateX(10px); filter: brightness(0.6); }
+      60% { transform: translateX(-8px); filter: brightness(2.0); }
+      80% { transform: translateX(6px); filter: brightness(1); }
+    }
+    .faint { animation: faintDown 0.8s ease forwards !important; }
+    @keyframes faintDown {
+      0% { transform: translateY(0); opacity: 1; }
+      100% { transform: translateY(50px) scale(0.8); opacity: 0; }
+    }
+
+    /* 데미지 팝업 */
+    .dmg-popup {
+      position: absolute; font-size: 1.5rem; font-weight: 900; color: #fff;
+      text-shadow: 0 2px 0 #c53030, 0 -2px 0 #c53030, 2px 0 0 #c53030, -2px 0 0 #c53030;
+      pointer-events: none; z-index: 15;
+      animation: floatUp 0.9s ease forwards;
+    }
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0) scale(0.8); }
+      30% { transform: translateY(-20px) scale(1.25); }
+      100% { opacity: 0; transform: translateY(-48px) scale(1); }
+    }
+
+    /* 소환 몬스터볼 & 플래시 */
+    .summon-overlay {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      z-index: 50; color: #fff; font-size: 1.3rem; font-weight: bold;
+    }
+    .summon-overlay.show { display: flex; }
+    .pokeball {
+      width: 90px; height: 90px; border-radius: 50%; position: relative;
+      background: linear-gradient(180deg, #e53e3e 0%, #e53e3e 46%, #1a202c 46%, #1a202c 54%, #fff 54%, #fff 100%);
+      border: 5px solid #1a202c; margin-bottom: 18px;
+      animation: ballThrow 1.1s ease-in-out;
+    }
+    .pokeball::after {
+      content: ""; position: absolute; top: 50%; left: 50%;
+      width: 24px; height: 24px; border-radius: 50%;
+      background: #fff; border: 5px solid #1a202c;
+      transform: translate(-50%, -50%);
+    }
+    @keyframes ballThrow {
+      0% { transform: translateY(-120px) scale(0.5) rotate(0deg); }
+      40% { transform: translateY(0) scale(1) rotate(360deg); }
+      55% { transform: rotate(345deg); }
+      70% { transform: rotate(375deg); }
+      85% { transform: rotate(360deg) scale(1.1); }
+      100% { transform: scale(2.2); opacity: 0; }
+    }
+
+    .flash-screen {
+      position: fixed; inset: 0; background: #fff; opacity: 0;
+      pointer-events: none; z-index: 60;
+    }
+    .flash-screen.active { animation: flashAnim 0.45s ease; }
+    @keyframes flashAnim {
+      0% { opacity: 0.9; }
+      100% { opacity: 0; }
+    }
+
     .log-box {
       background: #171923; border: 2px solid #fbd38d; border-radius: 10px;
-      padding: 12px; min-height: 76px; font-size: 0.95rem; line-height: 1.4;
+      padding: 12px; min-height: 70px; font-size: 0.95rem; line-height: 1.4;
       margin-bottom: 10px; color: #fff;
     }
-    .small-note { font-size: 0.78rem; color: #cbd5e0; margin-top: 6px; line-height: 1.3; }
+    .small-note { font-size: 0.78rem; color: #cbd5e0; margin-top: 6px; line-height: 1.3; display: block; }
     .loading { text-align: center; color: #fbd38d; font-weight: bold; padding: 10px; display: none; }
+    #apiSettingsBox { margin-bottom: 10px; }
   </style>
 </head>
 <body>
+  <div class="flash-screen" id="flashScreen"></div>
+  <div class="summon-overlay" id="summonOverlay">
+    <div class="pokeball"></div>
+    <div id="summonText">너로 정했다!</div>
+  </div>
+
   <div class="container">
     <h1>⚡ 포켓몬 카드 카메라 배틀</h1>
 
     <!-- 1. 시작 화면 -->
     <div id="screen-home" class="screen active">
-      <label class="small-note">Google AI Studio 무료 API 키 (브라우저에만 저장됨)</label>
-      <input type="password" id="apiKeyInput" placeholder="AIzaSy... API 키 입력" />
-      <label class="small-note">사용 모델 선택</label>
-      <select id="modelSelect">
-        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (무료 한도 넉넉, 빠름)</option>
-        <option value="gemini-3.8-flash">gemini-3.8-flash (최신 Flash, 정밀 인식)</option>
-      </select>
+      <div id="apiSettingsBox">
+        <label class="small-note">Google AI Studio 무료 API 키 (이 기기에 1회만 저장됨)</label>
+        <input type="password" id="apiKeyInput" placeholder="API 키 입력" />
+        <label class="small-note">사용 모델 선택</label>
+        <select id="modelSelect">
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (무료 한도 넉넉, 빠름)</option>
+          <option value="gemini-3.8-flash">gemini-3.8-flash (최신 Flash, 정밀 인식)</option>
+        </select>
+      </div>
+
       <button class="btn-primary" onclick="startMatch()">⚔️ 대결 시작하기 (랜덤 상대 등장)</button>
-      <p class="small-note">
-        * 태블릿/스마트폰에서 카메라를 쓰려면 <b>https://</b> 주소(예: GitHub Pages)나 <b>localhost</b>에서 열어야 합니다.
-      </p>
+      <button class="btn-setting" id="btnToggleSettings" onclick="toggleSettings()" style="display:none;">⚙️ API 키 / 모델 설정 바꾸기</button>
     </div>
 
     <!-- 2. 카메라 소환 화면 -->
@@ -102,20 +230,26 @@
 
     <!-- 3. 배틀 화면 -->
     <div id="screen-battle" class="screen">
-      <div class="fighter" id="enemyBox">
-        <div class="fighter-header">
-          <span id="enemyName">상대 포켓몬</span>
-          <span id="enemyHpText">HP 0/0</span>
-        </div>
-        <div class="hp-bar-bg"><div class="hp-bar" id="enemyHpBar" style="width:100%"></div></div>
-      </div>
+      <div class="battle-stage" id="battleStage">
+        <div class="platform enemy"></div>
+        <div class="platform player"></div>
 
-      <div class="fighter" id="playerBox">
-        <div class="fighter-header">
-          <span id="playerName">내 포켓몬</span>
-          <span id="playerHpText">HP 0/0</span>
+        <div class="sprite enemy" id="enemySprite">🔥</div>
+        <div class="sprite player" id="playerSprite">
+          <img id="playerCardImg" class="player-card-img" src="" alt="내 포켓몬 카드" />
         </div>
-        <div class="hp-bar-bg"><div class="hp-bar" id="playerHpBar" style="width:100%"></div></div>
+
+        <div class="hud enemy">
+          <div class="hud-header"><span id="enemyName">상대</span><span>Lv.50</span></div>
+          <div class="hp-bar-bg"><div class="hp-bar" id="enemyHpBar" style="width:100%"></div></div>
+          <div class="hp-num" id="enemyHpText">0/0</div>
+        </div>
+
+        <div class="hud player">
+          <div class="hud-header"><span id="playerName">내 포켓몬</span><span>Lv.50</span></div>
+          <div class="hp-bar-bg"><div class="hp-bar" id="playerHpBar" style="width:100%"></div></div>
+          <div class="hp-num" id="playerHpText">0/0</div>
+        </div>
       </div>
 
       <div class="log-box" id="battleLog"></div>
@@ -124,251 +258,3 @@
       <button class="btn-secondary" onclick="goHome()">처음으로</button>
     </div>
   </div>
-
-  <canvas id="canvas" style="display:none;"></canvas>
-
-  <script>
-    const ENEMY_POOL = [
-      { name: "리자몽", maxHp: 150, hp: 150, moves: [{ name: "화염방사", damage: 35 }, { name: "불대문자", damage: 50 }] },
-      { name: "거북왕", maxHp: 140, hp: 140, moves: [{ name: "물대포", damage: 30 }, { name: "하이드로펌프", damage: 45 }] },
-      { name: "이상해꽃", maxHp: 140, hp: 140, moves: [{ name: "잎날가르기", damage: 30 }, { name: "솔라빔", damage: 45 }] },
-      { name: "뮤츠", maxHp: 160, hp: 160, moves: [{ name: "염동력", damage: 35 }, { name: "사이코브레이크", damage: 55 }] },
-      { name: "피카츄", maxHp: 100, hp: 100, moves: [{ name: "전기쇼크", damage: 25 }, { name: "10만볼트", damage: 40 }] }
-    ];
-
-    let stream = null;
-    let enemy = null;
-    let player = null;
-    let isBusy = false;
-
-    // 저장된 API 키 불러오기
-    window.onload = () => {
-      const savedKey = localStorage.getItem("gemini_api_key");
-      if (savedKey) document.getElementById("apiKeyInput").value = savedKey;
-    };
-
-    function showScreen(id) {
-      document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
-      document.getElementById(id).classList.add("active");
-    }
-
-    function speak(text) {
-      if (!("speechSynthesis" in window)) return;
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = "ko-KR";
-      u.rate = 1.1;
-      u.pitch = 1.1;
-      window.speechSynthesis.speak(u);
-    }
-
-    async function startMatch() {
-      const apiKey = document.getElementById("apiKeyInput").value.trim();
-      if (!apiKey) {
-        alert("먼저 Gemini API 키를 입력해 주세요!");
-        return;
-      }
-      localStorage.setItem("gemini_api_key", apiKey);
-
-      // 랜덤 상대 선택
-      const picked = ENEMY_POOL[Math.floor(Math.random() * ENEMY_POOL.length)];
-      enemy = JSON.parse(JSON.stringify(picked));
-      document.getElementById("cameraMsg").innerHTML =
-        `야생의 <b>${enemy.name}</b>(이)가 나타났다!<br>카드를 네모 안에 맞추고 소환 버튼을 누르세요!`;
-
-      showScreen("screen-camera");
-      await openCamera();
-    }
-
-    async function openCamera() {
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "environment" },
-          audio: false
-        });
-        document.getElementById("video").srcObject = stream;
-      } catch (err) {
-        alert("카메라를 열 수 없습니다. HTTPS 환경인지, 카메라 권한을 허용했는지 확인해 주세요.");
-      }
-    }
-
-    function stopCamera() {
-      if (stream) {
-        stream.getTracks().forEach(t => t.stop());
-        stream = null;
-      }
-    }
-
-    function goHome() {
-      stopCamera();
-      showScreen("screen-home");
-    }
-
-    async function captureAndScan() {
-      const apiKey = localStorage.getItem("gemini_api_key");
-      const model = document.getElementById("modelSelect").value;
-      const video = document.getElementById("video");
-      const canvas = document.getElementById("canvas");
-
-      // 이미지 캡처 (속도/토큰 절약을 위해 최대 너비 640px로 축소)
-      const scale = Math.min(1, 640 / (video.videoWidth || 640));
-      canvas.width = (video.videoWidth || 640) * scale;
-      canvas.height = (video.videoHeight || 480) * scale;
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const base64Image = canvas.toDataURL("image/jpeg", 0.8).split(",")[1];
-
-      document.getElementById("loadingText").style.display = "block";
-      document.getElementById("btnCapture").disabled = true;
-
-      const prompt = `
-이 이미지 속 포켓몬 카드를 읽어서 아래 JSON 형식으로만 정확히 답해줘. 마크다운 백틱 없이 순수 JSON만 출력해.
-만약 숫자 데미지가 없는 기술이면 damage를 20으로 넣어줘. 기술이 없으면 기본 기술 1~2개를 만들어줘.
-{
-  "name": "포켓몬 이름(한국어)",
-  "hp": 100,
-  "moves": [
-    { "name": "기술명1", "damage": 30 },
-    { "name": "기술명2", "damage": 50 }
-  ]
-}`;
-
-      try {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{
-                parts: [
-                  { text: prompt },
-                  { inline_data: { mime_type: "image/jpeg", data: base64Image } }
-                ]
-              }]
-            })
-          }
-        );
-
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error?.message || "API 호출 오류");
-
-        let text = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
-        text = text.replace(/```json|```/g, "").trim();
-        const parsed = JSON.parse(text);
-
-        player = {
-          name: parsed.name || "내 포켓몬",
-          maxHp: Number(parsed.hp) || 100,
-          hp: Number(parsed.hp) || 100,
-          moves: (parsed.moves && parsed.moves.length > 0)
-            ? parsed.moves.map(m => ({ name: m.name, damage: Number(m.damage) || 20 }))
-            : [{ name: "몸통박치기", damage: 20 }]
-        };
-
-        stopCamera();
-        startBattle();
-      } catch (err) {
-        alert("카드 인식에 실패했어요. 카드를 더 가까이 밝은 곳에서 다시 찍어주세요!\n(" + err.message + ")");
-      } finally {
-        document.getElementById("loadingText").style.display = "none";
-        document.getElementById("btnCapture").disabled = false;
-      }
-    }
-
-    function startBattle() {
-      showScreen("screen-battle");
-      document.getElementById("btnRestart").style.display = "none";
-      updateBars();
-      renderSkills();
-
-      const shout = `가라! ${player.name}! 너로 정했다!`;
-      document.getElementById("battleLog").innerText = shout;
-      speak(shout);
-      isBusy = false;
-    }
-
-    function updateBars() {
-      document.getElementById("enemyName").innerText = enemy.name;
-      document.getElementById("enemyHpText").innerText = `HP ${enemy.hp}/${enemy.maxHp}`;
-      const ePct = Math.max(0, (enemy.hp / enemy.maxHp) * 100);
-      const eBar = document.getElementById("enemyHpBar");
-      eBar.style.width = ePct + "%";
-      eBar.className = "hp-bar" + (ePct < 30 ? " low" : "");
-
-      document.getElementById("playerName").innerText = player.name;
-      document.getElementById("playerHpText").innerText = `HP ${player.hp}/${player.maxHp}`;
-      const pPct = Math.max(0, (player.hp / player.maxHp) * 100);
-      const pBar = document.getElementById("playerHpBar");
-      pBar.style.width = pPct + "%";
-      pBar.className = "hp-bar" + (pPct < 30 ? " low" : "");
-    }
-
-    function renderSkills() {
-      const box = document.getElementById("skillButtons");
-      box.innerHTML = "";
-      player.moves.forEach(m => {
-        const btn = document.createElement("button");
-        btn.className = "btn-skill";
-        btn.innerText = `⚡ ${m.name} (데미지 ${m.damage})`;
-        btn.onclick = () => useMove(m);
-        box.appendChild(btn);
-      });
-    }
-
-    function setSkillsDisabled(disabled) {
-      document.querySelectorAll(".btn-skill").forEach(b => b.disabled = disabled);
-    }
-
-    function hitEffect(boxId) {
-      const el = document.getElementById(boxId);
-      el.classList.remove("hit");
-      void el.offsetWidth;
-      el.classList.add("hit");
-    }
-
-    function useMove(move) {
-      if (isBusy) return;
-      isBusy = true;
-      setSkillsDisabled(true);
-
-      // 내 공격
-      enemy.hp = Math.max(0, enemy.hp - move.damage);
-      hitEffect("enemyBox");
-      updateBars();
-      const msg = `${player.name}의 ${move.name}! ${move.damage}의 데미지를 주었다!`;
-      document.getElementById("battleLog").innerText = msg;
-      speak(`${player.name}, ${move.name}!`);
-
-      if (enemy.hp <= 0) {
-        setTimeout(() => {
-          document.getElementById("battleLog").innerText = `🎉 승리! ${enemy.name}(이)가 쓰러졌다!`;
-          speak(`야호! ${player.name}의 승리!`);
-          document.getElementById("btnRestart").style.display = "block";
-        }, 1200);
-        return;
-      }
-
-      // 상대 반격
-      setTimeout(() => {
-        const eMove = enemy.moves[Math.floor(Math.random() * enemy.moves.length)];
-        player.hp = Math.max(0, player.hp - eMove.damage);
-        hitEffect("playerBox");
-        updateBars();
-        document.getElementById("battleLog").innerText =
-          `${enemy.name}의 ${eMove.name}! ${eMove.damage}의 데미지를 입었다!`;
-
-        if (player.hp <= 0) {
-          setTimeout(() => {
-            document.getElementById("battleLog").innerText = `💦 ${player.name}(이)가 쓰러졌다... 다시 도전해 보세요!`;
-            document.getElementById("btnRestart").style.display = "block";
-          }, 1000);
-        } else {
-          isBusy = false;
-          setSkillsDisabled(false);
-        }
-      }, 1400);
-    }
-  </script>
-</body>
-</html>
