@@ -34,6 +34,10 @@
     .btn-primary { background: #e53e3e; color: #fff; }
     .btn-pvp { background: #805ad5; color: #fff; }
     .btn-secondary { background: #3182ce; color: #fff; }
+    .btn-switch {
+      background: #4a5568; color: #fbd38d; font-size: 0.92rem;
+      padding: 10px; border: 1px solid #718096;
+    }
     .btn-setting {
       background: transparent; color: #a0aec0; font-size: 0.85rem;
       margin-top: 12px; padding: 6px; text-decoration: underline;
@@ -59,6 +63,11 @@
       position: absolute; inset: 10%; border: 2px dashed rgba(255,255,255,0.7);
       border-radius: 12px; pointer-events: none;
     }
+    .cam-label {
+      position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.6);
+      color: #fbd38d; font-size: 0.75rem; font-weight: bold; padding: 4px 8px;
+      border-radius: 6px; pointer-events: none;
+    }
 
     /* 배틀 필드 */
     .battle-stage {
@@ -80,20 +89,16 @@
     .sprite.enemy { top: 8px; right: 28px; font-size: 3.6rem; }
     .sprite.player { bottom: 22px; left: 32px; animation-delay: 0.4s; }
 
-    /* 공식 느낌의 상대 포켓몬 이미지 */
     .enemy-img {
       width: 104px; height: 104px; object-fit: contain; display: block;
     }
 
-    /* 찍은 카드 이미지 스타일 */
     .card-img {
       width: 84px; height: 112px; object-fit: cover;
       border-radius: 8px; border: 3px solid #fbd38d;
       background: #1a202c; display: block;
     }
-    .card-img.p2 {
-      border-color: #b794f4;
-    }
+    .card-img.p2 { border-color: #b794f4; }
 
     @keyframes idleBounce {
       0%, 100% { transform: translateY(0); }
@@ -244,8 +249,10 @@
       <div class="camera-box">
         <video id="video" autoplay playsinline></video>
         <div class="guide-frame"></div>
+        <div class="cam-label" id="camLabel">후면 카메라</div>
       </div>
       <div class="loading" id="loadingText">🔴 가라! 몬스터볼! (카드 읽는 중...)</div>
+      <button class="btn-switch" onclick="switchCamera()">🔄 전면 / 후면 카메라 전환</button>
       <button class="btn-primary" id="btnCapture" onclick="captureAndScan()">📸 너로 정했다! (카드 인식)</button>
       <button class="btn-secondary" onclick="goHome()">처음으로</button>
     </div>
@@ -294,17 +301,135 @@
     ];
 
     let stream = null;
-    let mode = "cpu"; // 'cpu' 또는 'pvp'
-    let scanTarget = "p1"; // 'p1' 또는 'p2'
-    let currentTurn = "p1"; // 'p1' 또는 'p2'
+    let currentFacing = "environment"; // 'environment'(후면) 또는 'user'(전면)
+    let mode = "cpu";
+    let scanTarget = "p1";
+    let currentTurn = "p1";
     let enemy = null;
     let player = null;
     let isBusy = false;
+    let audioCtx = null;
+
+    /* 내장 효과음 엔진 (Web Audio API - mp3 없이 즉시 재생) */
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) audioCtx = new AudioContextClass();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    }
+
+    // 공격 돌진 '슉!' 소리
+    function playWhooshSound() {
+      initAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(140, now + 0.22);
+      gain.gain.setValueAtTime(0.25, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.23);
+    }
+
+    // 타격 '쾅!' 소리 (노이즈 + 저음 펀치)
+    function playHitSound() {
+      initAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+
+      // 저음 펀치
+      const osc = audioCtx.createOscillator();
+      const oscGain = audioCtx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(160, now);
+      osc.frequency.exponentialRampToValueAtTime(38, now + 0.24);
+      oscGain.gain.setValueAtTime(0.45, now);
+      oscGain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+      osc.connect(oscGain);
+      oscGain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.26);
+
+      // 타격 파열음(노이즈)
+      const bufferSize = Math.floor(audioCtx.sampleRate * 0.16);
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+      }
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buffer;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(1400, now);
+      const noiseGain = audioCtx.createGain();
+      noiseGain.gain.setValueAtTime(0.35, now);
+      noiseGain.gain.exponentialRampToValueAtTime(0.01, now + 0.16);
+      noise.connect(filter);
+      filter.connect(noiseGain);
+      noiseGain.connect(audioCtx.destination);
+      noise.start(now);
+    }
+
+    // 몬스터볼 소환 '띠리링!' 소리
+    function playSummonSound() {
+      initAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "square";
+        osc.frequency.setValueAtTime(freq, now + i * 0.08);
+        gain.gain.setValueAtTime(0.12, now + i * 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.08 + 0.16);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + i * 0.08);
+        osc.stop(now + i * 0.08 + 0.17);
+      });
+    }
+
+    // 승리 팡파르
+    function playWinSound() {
+      initAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const melody = [
+        { f: 523.25, t: 0, d: 0.12 },
+        { f: 659.25, t: 0.12, d: 0.12 },
+        { f: 783.99, t: 0.24, d: 0.12 },
+        { f: 1046.5, t: 0.38, d: 0.35 }
+      ];
+      melody.forEach(n => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(n.f, now + n.t);
+        gain.gain.setValueAtTime(0.25, now + n.t);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + n.t + n.d);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + n.t);
+        osc.stop(now + n.t + n.d + 0.02);
+      });
+    }
 
     window.onload = () => {
       const savedKey = localStorage.getItem("gemini_api_key");
       const savedModel = localStorage.getItem("gemini_model");
+      const savedFacing = localStorage.getItem("camera_facing");
       if (savedModel) document.getElementById("modelSelect").value = savedModel;
+      if (savedFacing) currentFacing = savedFacing;
       if (savedKey) {
         document.getElementById("apiKeyInput").value = savedKey;
         document.getElementById("apiSettingsBox").style.display = "none";
@@ -356,6 +481,7 @@
     }
 
     async function startMatch(selectedMode) {
+      initAudio();
       mode = selectedMode || "cpu";
       const apiKey = document.getElementById("apiKeyInput").value.trim();
       const model = document.getElementById("modelSelect").value;
@@ -388,15 +514,27 @@
     }
 
     async function openCamera() {
+      stopCamera();
+      const label = document.getElementById("camLabel");
+      label.innerText = currentFacing === "user" ? "전면 카메라" : "후면 카메라";
       try {
         stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "environment" },
+          video: { facingMode: currentFacing },
           audio: false
         });
-        document.getElementById("video").srcObject = stream;
+        const video = document.getElementById("video");
+        video.srcObject = stream;
+        // 전면 카메라는 화면에서만 보기 편하게 거울처럼 표시 (촬영 시에는 정방향 저장)
+        video.style.transform = currentFacing === "user" ? "scaleX(-1)" : "none";
       } catch (err) {
         alert("카메라를 열 수 없습니다. HTTPS 환경인지, 카메라 권한을 허용했는지 확인해 주세요.");
       }
+    }
+
+    async function switchCamera() {
+      currentFacing = currentFacing === "environment" ? "user" : "environment";
+      localStorage.setItem("camera_facing", currentFacing);
+      await openCamera();
     }
 
     function stopCamera() {
@@ -412,6 +550,7 @@
     }
 
     async function captureAndScan() {
+      initAudio();
       const apiKey = localStorage.getItem("gemini_api_key");
       const model = localStorage.getItem("gemini_model") || document.getElementById("modelSelect").value;
       const video = document.getElementById("video");
@@ -421,6 +560,7 @@
       canvas.width = (video.videoWidth || 640) * scale;
       canvas.height = (video.videoHeight || 480) * scale;
       const ctx = canvas.getContext("2d");
+      // 항상 정방향 원본 이미지로 캡처 (AI가 글자를 똑바로 읽도록 함)
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
       const fullDataUrl = canvas.toDataURL("image/jpeg", 0.85);
@@ -481,6 +621,7 @@
             scanTarget = "p2";
             document.getElementById("cameraMsg").innerHTML =
               `✅ 1P <b>${player.name}</b> 소환 완료!<br>이제 <b>2P</b>의 포켓몬 카드를 찍어 주세요!`;
+            playSummonSound();
             speak(`1P ${player.name}, 너로 정했다! 이제 2P 카드를 찍어 주세요!`);
             return;
           }
@@ -505,6 +646,7 @@
         : `가라! ${player.name}! 너로 정했다!`;
       document.getElementById("summonText").innerText = shout;
       overlay.classList.add("show");
+      playSummonSound();
       speak(shout);
 
       setTimeout(() => {
@@ -613,6 +755,7 @@
 
     function useMove(move) {
       if (isBusy) return;
+      initAudio();
       isBusy = true;
       setSkillsDisabled(true);
 
@@ -627,9 +770,11 @@
 
         document.getElementById("battleLog").innerText = `${attacker.name}의 ${move.name}!`;
         speak(`${attacker.name}, ${move.name}!`);
+        playWhooshSound();
         playAnim(attackerEl, attackerAnim);
 
         setTimeout(() => {
+          playHitSound();
           triggerFlash();
           defender.hp = Math.max(0, defender.hp - move.damage);
           playAnim(defenderEl, "hit-shake");
@@ -642,6 +787,7 @@
               document.getElementById(defenderEl).classList.add("faint");
               const winnerLabel = isP1Attacking ? "1P" : "2P";
               document.getElementById("battleLog").innerText = `🎉 ${winnerLabel} 승리! ${attacker.name}의 우승!`;
+              playWinSound();
               speak(`야호! ${winnerLabel} ${attacker.name}의 승리!`);
               document.getElementById("btnRestart").style.display = "block";
             }, 700);
@@ -663,9 +809,11 @@
       // 혼자하기 (CPU 대전)
       document.getElementById("battleLog").innerText = `${player.name}의 ${move.name}!`;
       speak(`${player.name}, ${move.name}!`);
+      playWhooshSound();
       playAnim("playerSprite", "lunge-player");
 
       setTimeout(() => {
+        playHitSound();
         triggerFlash();
         enemy.hp = Math.max(0, enemy.hp - move.damage);
         playAnim("enemySprite", "hit-shake");
@@ -677,6 +825,7 @@
           setTimeout(() => {
             document.getElementById("enemySprite").classList.add("faint");
             document.getElementById("battleLog").innerText = `🎉 승리! ${enemy.name}(이)가 쓰러졌다!`;
+            playWinSound();
             speak(`야호! ${player.name}의 승리!`);
             document.getElementById("btnRestart").style.display = "block";
           }, 700);
@@ -686,9 +835,11 @@
         setTimeout(() => {
           const eMove = enemy.moves[Math.floor(Math.random() * enemy.moves.length)];
           document.getElementById("battleLog").innerText = `${enemy.name}의 ${eMove.name}!`;
+          playWhooshSound();
           playAnim("enemySprite", "lunge-enemy");
 
           setTimeout(() => {
+            playHitSound();
             triggerFlash();
             player.hp = Math.max(0, player.hp - eMove.damage);
             playAnim("playerSprite", "hit-shake");
