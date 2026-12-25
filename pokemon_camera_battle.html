@@ -32,6 +32,10 @@
     }
     button:active { transform: scale(0.96); }
     .btn-primary { background: #e53e3e; color: #fff; }
+    .btn-streak {
+      background: linear-gradient(90deg, #d69e2e, #dd6b20); color: #fff;
+      border: 2px solid #fbd38d;
+    }
     .btn-pvp { background: #805ad5; color: #fff; }
     .btn-secondary { background: #3182ce; color: #fff; }
     .btn-switch {
@@ -75,22 +79,31 @@
     .btn-skill:disabled { opacity: 0.5; cursor: not-allowed; }
     .skill-stars { font-size: 0.9rem; white-space: nowrap; margin-left: 8px; }
 
-    /* 난이도 선택 */
+    /* 난이도 선택 (4단계) */
     .diff-box {
       background: #1a202c; border-radius: 10px; padding: 10px; margin-bottom: 8px;
       border: 1px solid #4a5568;
     }
     .diff-title { font-size: 0.82rem; color: #fbd38d; font-weight: bold; margin-bottom: 6px; text-align: center; }
-    .diff-row { display: flex; gap: 6px; }
+    .diff-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
     .btn-diff {
-      margin-top: 0; padding: 8px 4px; font-size: 0.84rem;
+      margin-top: 0; padding: 8px 2px; font-size: 0.78rem; line-height: 1.25;
       background: #2d3748; color: #cbd5e0; border: 2px solid #4a5568;
     }
-    .btn-diff.active {
-      background: #38a169; color: #fff; border-color: #9ae6b4;
-    }
+    .btn-diff.active { background: #38a169; color: #fff; border-color: #9ae6b4; }
     .btn-diff.normal.active { background: #3182ce; border-color: #90cdf4; }
     .btn-diff.hard.active { background: #e53e3e; border-color: #feb2b2; }
+    .btn-diff.legend.active {
+      background: linear-gradient(135deg, #d69e2e, #805ad5); color: #fff; border-color: #fbd38d;
+    }
+
+    /* 연속 배틀 진행 표시 */
+    .streak-bar {
+      display: none; justify-content: center; gap: 8px; margin-bottom: 6px;
+      background: #171923; padding: 6px 10px; border-radius: 8px;
+      border: 1px solid #d69e2e; font-size: 0.85rem; font-weight: bold; color: #fbd38d;
+    }
+    .streak-bar.show { display: flex; }
 
     /* 참여형 연타 버튼 */
     .mash-overlay {
@@ -142,6 +155,9 @@
       background: linear-gradient(180deg, #63b3ed 0%, #bee3f8 52%, #68d391 52%, #38a169 100%);
       border: 3px solid #1a202c; overflow: hidden;
     }
+    .battle-stage.legend-bg {
+      background: linear-gradient(180deg, #322659 0%, #6b46c1 52%, #2c5282 52%, #1a365d 100%);
+    }
     .platform {
       position: absolute; border-radius: 50%; background: rgba(0, 0, 0, 0.22);
     }
@@ -178,6 +194,16 @@
       0% { transform: scale(0.5) translate(0, 0); opacity: 1; }
       50% { transform: scale(1.4) translate(var(--dx), var(--dy)); opacity: 1; }
       100% { transform: scale(0.9) translate(calc(var(--dx) * 1.4), calc(var(--dy) * 1.4)); opacity: 0; }
+    }
+
+    /* 승리 축하 꽃가루 */
+    .confetti {
+      position: fixed; top: -20px; font-size: 1.8rem; z-index: 70;
+      pointer-events: none; animation: confettiFall 2.4s linear forwards;
+    }
+    @keyframes confettiFall {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(105vh) rotate(540deg); opacity: 0; }
     }
 
     /* 상태창 (HP 바) */
@@ -287,7 +313,7 @@
 
     .log-box {
       background: #171923; border: 2px solid #fbd38d; border-radius: 10px;
-      padding: 8px 10px; min-height: 52px; font-size: 0.9rem; line-height: 1.35;
+      padding: 8px 10px; min-height: 54px; font-size: 0.92rem; line-height: 1.4;
       margin-bottom: 6px; color: #fff;
     }
     .small-note { font-size: 0.78rem; color: #cbd5e0; margin-top: 6px; line-height: 1.3; display: block; }
@@ -318,15 +344,17 @@
       </div>
 
       <div class="diff-box">
-        <div class="diff-title">🎯 난이도 선택 (혼자하기)</div>
+        <div class="diff-title">🎯 난이도 선택</div>
         <div class="diff-row">
-          <button class="btn-diff easy active" id="diff-easy" onclick="setDifficulty('easy')">😊 쉬움<br><small>(5살 추천)</small></button>
+          <button class="btn-diff easy active" id="diff-easy" onclick="setDifficulty('easy')">😊 쉬움<br><small>5살추천</small></button>
           <button class="btn-diff normal" id="diff-normal" onclick="setDifficulty('normal')">😎 보통</button>
           <button class="btn-diff hard" id="diff-hard" onclick="setDifficulty('hard')">🔥 어려움</button>
+          <button class="btn-diff legend" id="diff-legend" onclick="setDifficulty('legend')">👑 전설</button>
         </div>
       </div>
 
-      <button class="btn-primary" onclick="startMatch('cpu')">⚔️ 혼자하기 (랜덤 상대와 대결)</button>
+      <button class="btn-primary" onclick="startMatch('cpu')">⚔️ 혼자하기 (1마리와 대결)</button>
+      <button class="btn-streak" onclick="startMatch('streak')">🏆 3마리 연속 대결 (도전 모드)</button>
       <button class="btn-pvp" onclick="startMatch('pvp')">👥 둘이하기 (1:1 카드 대전)</button>
       <button class="btn-setting" id="btnToggleSettings" onclick="toggleSettings()" style="display:none;">⚙️ API 키 / 모델 설정 바꾸기</button>
     </div>
@@ -349,6 +377,8 @@
 
     <!-- 3. 배틀 화면 -->
     <div id="screen-battle" class="screen">
+      <div class="streak-bar" id="streakBar">🏆 3연승 도전! (1 / 3)</div>
+
       <div class="battle-stage" id="battleStage">
         <div class="platform enemy"></div>
         <div class="platform player"></div>
@@ -381,6 +411,7 @@
       <div class="log-box" id="battleLog"></div>
       <button class="btn-voice" id="btnVoice" onclick="startVoiceAttack()">🎤 말로 공격하기 (기술 이름을 외쳐요!)</button>
       <div id="skillButtons"></div>
+      <button class="btn-streak" id="btnNextStage" style="display:none;" onclick="goToNextStreakEnemy()">➡️ 다음 포켓몬과 대결하기!</button>
       <button class="btn-secondary" id="btnRestart" style="display:none;" onclick="startMatch(mode)">🔄 다시 대결하기</button>
       <button class="btn-secondary" onclick="goHome()">처음으로</button>
     </div>
@@ -389,7 +420,6 @@
   <canvas id="canvas" style="display:none;"></canvas>
 
   <script>
-    // 난이도별 적 포켓몬 풀 (밸런스 조정 완료)
     const ENEMY_POOLS = {
       easy: [
         { name: "피카츄", id: 25, emoji: "⚡", maxHp: 70, hp: 70, moves: [{ name: "전기쇼크", damage: 10 }, { name: "몸통박치기", damage: 12 }] },
@@ -405,55 +435,71 @@
         { name: "이상해꽃", id: 3, emoji: "🌿", maxHp: 110, hp: 110, moves: [{ name: "잎날가르기", damage: 18 }, { name: "솔라빔", damage: 28 }] }
       ],
       hard: [
-        { name: "리자몽", id: 6, emoji: "🔥", maxHp: 150, hp: 150, moves: [{ name: "화염방사", damage: 35 }, { name: "불대문자", damage: 50 }] },
-        { name: "거북왕", id: 9, emoji: "💧", maxHp: 145, hp: 145, moves: [{ name: "물대포", damage: 30 }, { name: "하이드로펌프", damage: 45 }] },
-        { name: "뮤츠", id: 150, emoji: "🔮", maxHp: 165, hp: 165, moves: [{ name: "염동력", damage: 35 }, { name: "사이코브레이크", damage: 55 }] }
+        { name: "리자몽", id: 6, emoji: "🔥", maxHp: 150, hp: 150, moves: [{ name: "화염방사", damage: 30 }, { name: "불대문자", damage: 45 }] },
+        { name: "거북왕", id: 9, emoji: "💧", maxHp: 145, hp: 145, moves: [{ name: "물대포", damage: 28 }, { name: "하이드로펌프", damage: 40 }] },
+        { name: "이상해꽃", id: 3, emoji: "🌿", maxHp: 145, hp: 145, moves: [{ name: "잎날가르기", damage: 28 }, { name: "솔라빔", damage: 42 }] },
+        { name: "뮤츠", id: 150, emoji: "🔮", maxHp: 160, hp: 160, moves: [{ name: "염동력", damage: 32 }, { name: "사이코브레이크", damage: 48 }] }
+      ],
+      legend: [
+        { name: "뮤츠", id: 150, emoji: "🔮", maxHp: 190, hp: 190, moves: [{ name: "염동력", damage: 35 }, { name: "사이코브레이크", damage: 52 }] },
+        { name: "레쿠쟈", id: 384, emoji: "🐉", maxHp: 200, hp: 200, moves: [{ name: "용의파동", damage: 38 }, { name: "화룡점정", damage: 55 }] },
+        { name: "루기아", id: 249, emoji: "🌊", maxHp: 195, hp: 195, moves: [{ name: "하이드로펌프", damage: 35 }, { name: "에어로블라스트", damage: 52 }] },
+        { name: "칠색조", id: 250, emoji: "🔥", maxHp: 195, hp: 195, moves: [{ name: "불대문자", damage: 36 }, { name: "성스러운불꽃", damage: 54 }] },
+        { name: "디아루가", id: 483, emoji: "💎", maxHp: 205, hp: 205, moves: [{ name: "러스터캐논", damage: 38 }, { name: "시간의포효", damage: 56 }] }
       ]
     };
+
+    const WIN_MESSAGES = [
+      "와아! 정말 대단해! 최고의 트레이너야!",
+      "우승 축하해! 정말 멋지게 이겼어!",
+      "야호! 넌 진짜 포켓몬 마스터 같아!"
+    ];
+
+    const LOSE_MESSAGES = [
+      "아깝다! 정말 멋지게 싸웠어! 다시 해볼까?",
+      "괜찮아! 용기 있게 싸운 네가 최고야!",
+      "조금만 더 하면 이길 수 있어! 우리 다시 도전하자!"
+    ];
 
     let stream = null;
     let currentFacing = "environment";
     let difficulty = "easy";
-    let mode = "cpu";
+    let mode = "cpu"; // 'cpu', 'streak', 'pvp'
     let scanTarget = "p1";
     let currentTurn = "p1";
     let enemy = null;
+    let streakQueue = [];
+    let streakIndex = 0;
     let player = null;
     let isBusy = false;
     let audioCtx = null;
     let recognition = null;
     let isListening = false;
-
-    // 참여형 연타 상태
     let mashTaps = 0;
     let mashMode = "attack";
 
-    // 기술 이름에 어울리는 속성 아이콘 자동 찾기
     function getMoveIcon(name) {
       const n = name || "";
       if (/불|화염|파이어|열|폭발|히트|플레어|번/.test(n)) return "🔥";
       if (/물|아쿠아|파도|하이드로|거품|워터|비|냉동|얼음|아이스/.test(n)) return "💧";
       if (/전기|번개|볼트|라이트|쇼크|썬더|스파크|자력/.test(n)) return "⚡";
       if (/풀|잎|솔라|씨|덩굴|숲|꽃|리프|그라스/.test(n)) return "🌿";
-      if (/사이코|염동|정신|초능력|꿈|빛|스타|문|드래곤/.test(n)) return "🔮";
+      if (/사이코|염동|정신|초능력|꿈|빛|스타|문|드래곤|용|포효/.test(n)) return "🔮";
       if (/독|슬러지|어둠|섀도|고스트|악/.test(n)) return "💜";
       return "💥";
     }
 
-    // 데미지에 따른 별 등급
     function getDamageStars(dmg) {
       if (dmg >= 40) return "⭐⭐⭐";
       if (dmg >= 25) return "⭐⭐";
       return "⭐";
     }
 
-    // 속성별 파티클 이펙트 터뜨리기
     function spawnElementEffect(targetSide, moveName) {
       const stage = document.getElementById("battleStage");
       const icon = getMoveIcon(moveName);
       const baseTop = targetSide === "enemy" ? 45 : 155;
       const baseLeft = targetSide === "enemy" ? 320 : 75;
-
       const dirs = [
         { dx: -40, dy: -30 }, { dx: 40, dy: -35 }, { dx: -50, dy: 20 },
         { dx: 45, dy: 25 }, { dx: 0, dy: -48 }, { dx: 10, dy: 38 }
@@ -471,6 +517,22 @@
       });
     }
 
+    // 승리 축하 꽃가루 효과
+    function launchConfetti() {
+      const icons = ["🎉", "✨", "⭐", "🎊", "🏆"];
+      for (let i = 0; i < 22; i++) {
+        setTimeout(() => {
+          const el = document.createElement("div");
+          el.className = "confetti";
+          el.innerText = icons[Math.floor(Math.random() * icons.length)];
+          el.style.left = Math.random() * 95 + "vw";
+          el.style.animationDuration = (1.8 + Math.random() * 1.2) + "s";
+          document.body.appendChild(el);
+          setTimeout(() => el.remove(), 3200);
+        }, i * 75);
+      }
+    }
+
     function setDifficulty(level) {
       difficulty = level;
       localStorage.setItem("game_difficulty", level);
@@ -478,14 +540,21 @@
       document.getElementById("diff-" + level).classList.add("active");
     }
 
+    function pickRandomEnemies(pool, count) {
+      const copy = [...pool].sort(() => Math.random() - 0.5);
+      const picked = [];
+      for (let i = 0; i < count; i++) {
+        picked.push(JSON.parse(JSON.stringify(copy[i % copy.length])));
+      }
+      return picked;
+    }
+
     function initAudio() {
       if (!audioCtx) {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
         if (AudioContextClass) audioCtx = new AudioContextClass();
       }
-      if (audioCtx && audioCtx.state === "suspended") {
-        audioCtx.resume();
-      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
     }
 
     function playTapSound() {
@@ -540,9 +609,7 @@
       const bufferSize = Math.floor(audioCtx.sampleRate * 0.16);
       const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
       const data = buffer.getChannelData(0);
-      for (let i = 0; i < bufferSize; i++) {
-        data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
-      }
+      for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
       const noise = audioCtx.createBufferSource();
       noise.buffer = buffer;
       const filter = audioCtx.createBiquadFilter();
@@ -561,8 +628,7 @@
       initAudio();
       if (!audioCtx) return;
       const now = audioCtx.currentTime;
-      const notes = [523.25, 659.25, 783.99, 1046.5];
-      notes.forEach((freq, i) => {
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = "square";
@@ -576,6 +642,7 @@
       });
     }
 
+    // 승리 축하 팡파르 효과음
     function playWinSound() {
       initAudio();
       if (!audioCtx) return;
@@ -584,7 +651,9 @@
         { f: 523.25, t: 0, d: 0.12 },
         { f: 659.25, t: 0.12, d: 0.12 },
         { f: 783.99, t: 0.24, d: 0.12 },
-        { f: 1046.5, t: 0.38, d: 0.35 }
+        { f: 1046.5, t: 0.38, d: 0.22 },
+        { f: 783.99, t: 0.62, d: 0.12 },
+        { f: 1046.5, t: 0.76, d: 0.42 }
       ];
       melody.forEach(n => {
         const osc = audioCtx.createOscillator();
@@ -600,14 +669,37 @@
       });
     }
 
-    /* 참여형 연타 미니 액션 */
+    // 패배 시 따뜻하게 위로하는 효과음
+    function playComfortSound() {
+      initAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const melody = [
+        { f: 392.0, t: 0, d: 0.22 },
+        { f: 349.23, t: 0.24, d: 0.22 },
+        { f: 329.63, t: 0.48, d: 0.26 },
+        { f: 261.63, t: 0.76, d: 0.45 }
+      ];
+      melody.forEach(n => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(n.f, now + n.t);
+        gain.gain.setValueAtTime(0.22, now + n.t);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + n.t + n.d);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + n.t);
+        osc.stop(now + n.t + n.d + 0.02);
+      });
+    }
+
     function runMashChallenge(type, durationMs, callback) {
       mashMode = type;
       mashTaps = 0;
       const overlay = document.getElementById("mashOverlay");
       const btn = document.getElementById("btnMash");
       const countEl = document.getElementById("mashCount");
-
       if (type === "attack") {
         btn.className = "btn-mash";
         btn.innerText = "👆 파워 업! 마구 눌러요!";
@@ -617,7 +709,6 @@
         btn.innerText = "🛡️ 방어! 화면을 눌러 막아요!";
         countEl.innerText = "방어 터치: 0 / 4";
       }
-
       overlay.classList.add("show");
       setTimeout(() => {
         overlay.classList.remove("show");
@@ -630,14 +721,12 @@
       playTapSound();
       const countEl = document.getElementById("mashCount");
       if (mashMode === "attack") {
-        const bonus = Math.min(20, mashTaps * 3);
-        countEl.innerText = `파워 보너스: +${bonus}!`;
+        countEl.innerText = `파워 보너스: +${Math.min(20, mashTaps * 3)}!`;
       } else {
         countEl.innerText = mashTaps >= 4 ? "🛡️ 방어 성공! (데미지 절반)" : `방어 터치: ${mashTaps} / 4`;
       }
     }
 
-    /* 음성인식 공격 기능 */
     function startVoiceAttack() {
       if (isBusy) return;
       initAudio();
@@ -646,19 +735,13 @@
         alert("이 브라우저는 음성인식을 지원하지 않아요. 크롬(Chrome)이나 사파리(Safari)를 이용해 주세요!");
         return;
       }
-
       const btn = document.getElementById("btnVoice");
-      if (isListening && recognition) {
-        recognition.stop();
-        return;
-      }
-
+      if (isListening && recognition) { recognition.stop(); return; }
       window.speechSynthesis && window.speechSynthesis.cancel();
       recognition = new SpeechRecognition();
       recognition.lang = "ko-KR";
       recognition.interimResults = false;
       recognition.maxAlternatives = 3;
-
       isListening = true;
       btn.classList.add("listening");
       btn.innerText = "🎙️ 듣는 중... 기술 이름을 외쳐요!";
@@ -667,35 +750,23 @@
       recognition.onresult = (event) => {
         const activeFighter = (mode === "pvp" && currentTurn === "p2") ? enemy : player;
         const transcripts = [];
-        for (let i = 0; i < event.results[0].length; i++) {
-          transcripts.push(event.results[0][i].transcript);
-        }
+        for (let i = 0; i < event.results[0].length; i++) transcripts.push(event.results[0][i].transcript);
         const spokenClean = transcripts.map(t => t.replace(/\s+/g, "").toLowerCase());
-
         let matchedMove = null;
         for (const m of activeFighter.moves) {
           const moveClean = m.name.replace(/\s+/g, "").toLowerCase();
           const movePrefix = moveClean.length >= 2 ? moveClean.slice(0, 2) : moveClean;
           if (spokenClean.some(s => s.includes(moveClean) || moveClean.includes(s) || (movePrefix.length >= 2 && s.includes(movePrefix)))) {
-            matchedMove = m;
-            break;
+            matchedMove = m; break;
           }
         }
-
-        if (matchedMove) {
-          useMove(matchedMove);
-        } else {
-          document.getElementById("battleLog").innerText =
-            `들린 말: "${transcripts[0]}"\n기술 이름을 못 찾았어요! 다시 말하거나 버튼을 눌러 주세요.`;
-        }
+        if (matchedMove) useMove(matchedMove);
+        else document.getElementById("battleLog").innerText = `들린 말: "${transcripts[0]}"\n기술 이름을 못 찾았어요! 다시 말하거나 버튼을 눌러 주세요.`;
       };
 
       recognition.onerror = (event) => {
-        if (event.error === "not-allowed") {
-          alert("마이크 권한을 허용해야 말로 공격할 수 있어요!");
-        } else if (event.error !== "aborted") {
-          document.getElementById("battleLog").innerText = "목소리가 잘 안 들렸어요. 다시 한 번 외쳐 주세요!";
-        }
+        if (event.error === "not-allowed") alert("마이크 권한을 허용해야 말로 공격할 수 있어요!");
+        else if (event.error !== "aborted") document.getElementById("battleLog").innerText = "목소리가 잘 안 들렸어요. 다시 한 번 외쳐 주세요!";
       };
 
       recognition.onend = () => {
@@ -704,9 +775,7 @@
         btn.innerText = "🎤 말로 공격하기 (기술 이름을 외쳐요!)";
       };
 
-      try {
-        recognition.start();
-      } catch (e) {
+      try { recognition.start(); } catch (e) {
         isListening = false;
         btn.classList.remove("listening");
         btn.innerText = "🎤 말로 공격하기 (기술 이름을 외쳐요!)";
@@ -714,9 +783,7 @@
     }
 
     function stopVoice() {
-      if (recognition && isListening) {
-        try { recognition.abort(); } catch (e) {}
-      }
+      if (recognition && isListening) { try { recognition.abort(); } catch (e) {} }
       isListening = false;
       const btn = document.getElementById("btnVoice");
       if (btn) {
@@ -755,7 +822,7 @@
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
       u.lang = "ko-KR";
-      u.rate = 1.1;
+      u.rate = 1.08;
       u.pitch = 1.15;
       window.speechSynthesis.speak(u);
     }
@@ -772,13 +839,8 @@
       const pop = document.createElement("div");
       pop.className = "dmg-popup" + (isGuard ? " guard" : "");
       pop.innerText = text;
-      if (targetSide === "enemy") {
-        pop.style.top = "36px";
-        pop.style.right = "56px";
-      } else {
-        pop.style.bottom = "85px";
-        pop.style.left = "56px";
-      }
+      if (targetSide === "enemy") { pop.style.top = "36px"; pop.style.right = "56px"; }
+      else { pop.style.bottom = "85px"; pop.style.left = "56px"; }
       stage.appendChild(pop);
       setTimeout(() => pop.remove(), 950);
     }
@@ -804,10 +866,16 @@
 
       if (mode === "cpu") {
         const pool = ENEMY_POOLS[difficulty] || ENEMY_POOLS.easy;
-        const picked = pool[Math.floor(Math.random() * pool.length)];
-        enemy = JSON.parse(JSON.stringify(picked));
+        enemy = pickRandomEnemies(pool, 1)[0];
         document.getElementById("cameraMsg").innerHTML =
-          `야생의 <b>${enemy.name}</b>(이)가 나타났다!<br>카드를 네모 안에 맞추고 소환 버튼을 누르세요!`;
+          `${difficulty === "legend" ? "👑 전설의 " : "야생의 "}<b>${enemy.name}</b>(이)가 나타났다!<br>카드를 네모 안에 맞추고 소환 버튼을 누르세요!`;
+      } else if (mode === "streak") {
+        const pool = ENEMY_POOLS[difficulty] || ENEMY_POOLS.easy;
+        streakQueue = pickRandomEnemies(pool, 3);
+        streakIndex = 0;
+        enemy = streakQueue[0];
+        document.getElementById("cameraMsg").innerHTML =
+          `🏆 <b>3마리 연속 대결!</b><br>도전할 내 포켓몬 카드를 찍어 주세요!`;
       } else {
         enemy = null;
         document.getElementById("cameraMsg").innerHTML =
@@ -820,13 +888,9 @@
 
     async function openCamera() {
       stopCamera();
-      const label = document.getElementById("camLabel");
-      label.innerText = currentFacing === "user" ? "전면 카메라" : "후면 카메라";
+      document.getElementById("camLabel").innerText = currentFacing === "user" ? "전면 카메라" : "후면 카메라";
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: currentFacing },
-          audio: false
-        });
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: currentFacing }, audio: false });
         const video = document.getElementById("video");
         video.srcObject = stream;
         video.style.transform = currentFacing === "user" ? "scaleX(-1)" : "none";
@@ -842,10 +906,7 @@
     }
 
     function stopCamera() {
-      if (stream) {
-        stream.getTracks().forEach(t => t.stop());
-        stream = null;
-      }
+      if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
     }
 
     function goHome() {
@@ -864,8 +925,7 @@
       const scale = Math.min(1, 640 / (video.videoWidth || 640));
       canvas.width = (video.videoWidth || 640) * scale;
       canvas.height = (video.videoHeight || 480) * scale;
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
 
       const fullDataUrl = canvas.toDataURL("image/jpeg", 0.85);
       const base64Image = fullDataUrl.split(",")[1];
@@ -892,12 +952,7 @@
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              contents: [{
-                parts: [
-                  { text: prompt },
-                  { inline_data: { mime_type: "image/jpeg", data: base64Image } }
-                ]
-              }]
+              contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: "image/jpeg", data: base64Image } }] }]
             })
           }
         );
@@ -905,8 +960,7 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.error?.message || "API 호출 오류");
 
-        let text = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
-        text = text.replace(/```json|```/g, "").trim();
+        let text = (data.candidates?.[0]?.content?.parts?.[0]?.text || "").replace(/```json|```/g, "").trim();
         const parsed = JSON.parse(text);
 
         const scanned = {
@@ -947,12 +1001,13 @@
       const overlay = document.getElementById("summonOverlay");
       const shout = mode === "pvp"
         ? `1P ${player.name} VS 2P ${enemy.name}! 배틀 시작!`
-        : `가라! ${player.name}! 너로 정했다!`;
+        : mode === "streak"
+          ? `가라! ${player.name}! 3연승 도전 시작!`
+          : `가라! ${player.name}! 너로 정했다!`;
       document.getElementById("summonText").innerText = shout;
       overlay.classList.add("show");
       playSummonSound();
       speak(shout);
-
       setTimeout(() => {
         triggerFlash();
         overlay.classList.remove("show");
@@ -963,22 +1018,34 @@
     function startBattle() {
       showScreen("screen-battle");
       document.getElementById("btnRestart").style.display = "none";
+      document.getElementById("btnNextStage").style.display = "none";
+
+      const stage = document.getElementById("battleStage");
+      stage.className = "battle-stage" + (difficulty === "legend" && mode !== "pvp" ? " legend-bg" : "");
+
+      const streakBar = document.getElementById("streakBar");
+      if (mode === "streak") {
+        streakBar.classList.add("show");
+        streakBar.innerText = `🏆 3연승 도전! (${streakIndex + 1} / 3) - ${enemy.name} 등장!`;
+      } else {
+        streakBar.classList.remove("show");
+      }
 
       const eSprite = document.getElementById("enemySprite");
       const pSprite = document.getElementById("playerSprite");
       eSprite.className = "sprite enemy";
       pSprite.className = "sprite player";
-
       document.getElementById("playerCardImg").src = player.imgSrc;
 
-      if (mode === "cpu") {
-        document.getElementById("enemyTag").innerText = difficulty === "easy" ? "쉬움" : difficulty === "normal" ? "보통" : "어려움";
-        document.getElementById("turnBadgeWrap").style.display = "none";
-        eSprite.innerHTML = `<img id="enemyImg" class="enemy-img" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${enemy.id}.png" alt="${enemy.name}" onerror="this.parentElement.innerText='${enemy.emoji}'" />`;
-      } else {
+      if (mode === "pvp") {
         document.getElementById("enemyTag").innerText = "2P";
         document.getElementById("turnBadgeWrap").style.display = "block";
         eSprite.innerHTML = `<img id="enemyImg" class="card-img p2" src="${enemy.imgSrc}" alt="2P 포켓몬 카드" />`;
+      } else {
+        const diffLabel = { easy: "쉬움", normal: "보통", hard: "어려움", legend: "👑전설" }[difficulty];
+        document.getElementById("enemyTag").innerText = diffLabel;
+        document.getElementById("turnBadgeWrap").style.display = "none";
+        eSprite.innerHTML = `<img id="enemyImg" class="enemy-img" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${enemy.id}.png" alt="${enemy.name}" onerror="this.parentElement.innerText='${enemy.emoji}'" />`;
       }
 
       currentTurn = "p1";
@@ -990,6 +1057,17 @@
       document.getElementById("battleLog").innerText = mode === "pvp"
         ? `1P ${player.name}의 차례! 말하거나 버튼을 눌러 공격하세요.`
         : `가라! ${player.name}! 별이 많은 기술이 더 세요!`;
+    }
+
+    function goToNextStreakEnemy() {
+      streakIndex++;
+      enemy = streakQueue[streakIndex];
+      const heal = Math.ceil(player.maxHp * 0.5);
+      player.hp = Math.min(player.maxHp, player.hp + heal);
+      playSummonSound();
+      startBattle();
+      document.getElementById("battleLog").innerText = `✨ 체력 회복 (+${heal})! ${streakIndex + 1}번째 상대 ${enemy.name}(이)가 나타났다!`;
+      speak(`${streakIndex + 1}번째 상대 ${enemy.name} 등장!`);
     }
 
     function setHpBar(elId, pct) {
@@ -1012,13 +1090,11 @@
       const pHud = document.getElementById("playerHud");
       const eHud = document.getElementById("enemyHud");
       const badge = document.getElementById("turnBadge");
-
-      if (mode === "cpu") {
+      if (mode !== "pvp") {
         pHud.classList.remove("active-turn");
         eHud.classList.remove("active-turn");
         return;
       }
-
       if (currentTurn === "p1") {
         pHud.classList.add("active-turn");
         eHud.classList.remove("active-turn");
@@ -1037,13 +1113,10 @@
       box.innerHTML = "";
       const activeFighter = (mode === "pvp" && currentTurn === "p2") ? enemy : player;
       const isP2 = (mode === "pvp" && currentTurn === "p2");
-
       activeFighter.moves.forEach(m => {
-        const icon = getMoveIcon(m.name);
-        const stars = getDamageStars(m.damage);
         const btn = document.createElement("button");
         btn.className = "btn-skill" + (isP2 ? " p2-skill" : "") + (m.damage >= 40 ? " strong" : "");
-        btn.innerHTML = `<span>${icon} ${m.name}</span><span class="skill-stars">${stars}</span>`;
+        btn.innerHTML = `<span>${getMoveIcon(m.name)} ${m.name}</span><span class="skill-stars">${getDamageStars(m.damage)}</span>`;
         btn.onclick = () => useMove(m);
         box.appendChild(btn);
       });
@@ -1101,9 +1174,11 @@
               setTimeout(() => {
                 document.getElementById(defenderEl).classList.add("faint");
                 const winnerLabel = isP1Attacking ? "1P" : "2P";
-                document.getElementById("battleLog").innerText = `🎉 ${winnerLabel} 승리! ${attacker.name}의 우승!`;
+                const winMsg = WIN_MESSAGES[Math.floor(Math.random() * WIN_MESSAGES.length)];
+                document.getElementById("battleLog").innerText = `🎉 ${winnerLabel} 승리! ${winMsg}`;
+                launchConfetti();
                 playWinSound();
-                speak(`야호! ${winnerLabel} ${attacker.name}의 승리!`);
+                speak(`${winnerLabel} 승리! ${winMsg}`);
                 document.getElementById("btnRestart").style.display = "block";
               }, 700);
               return;
@@ -1123,7 +1198,7 @@
         return;
       }
 
-      // 혼자하기 (CPU 대전): 공격 연타 파워 업!
+      // 혼자하기 & 3연승 도전
       document.getElementById("battleLog").innerText = `${player.name}의 ${move.name}! 화면을 두드려 파워 업!`;
       runMashChallenge("attack", 1800, (taps) => {
         const bonus = Math.min(20, taps * 3);
@@ -1146,15 +1221,25 @@
           if (enemy.hp <= 0) {
             setTimeout(() => {
               document.getElementById("enemySprite").classList.add("faint");
-              document.getElementById("battleLog").innerText = `🎉 승리! ${enemy.name}(이)가 쓰러졌다!`;
-              playWinSound();
-              speak(`야호! ${player.name}의 승리!`);
-              document.getElementById("btnRestart").style.display = "block";
+              if (mode === "streak" && streakIndex < 2) {
+                document.getElementById("battleLog").innerText = `🎉 ${streakIndex + 1}번째 승리! 잘했어! 다음 상대가 기다리고 있어!`;
+                playWinSound();
+                speak(`${streakIndex + 1}번째 승리! 정말 대단해! 다음 포켓몬과 싸워보자!`);
+                document.getElementById("btnNextStage").style.display = "block";
+              } else {
+                const winMsg = mode === "streak"
+                  ? "👑 3마리 연속 승리! 넌 최고의 챔피언이야!"
+                  : WIN_MESSAGES[Math.floor(Math.random() * WIN_MESSAGES.length)];
+                document.getElementById("battleLog").innerText = `🎉 승리! ${winMsg}`;
+                launchConfetti();
+                playWinSound();
+                speak(winMsg);
+                document.getElementById("btnRestart").style.display = "block";
+              }
             }, 700);
             return;
           }
 
-          // 상대 반격: 방어 연타 찬스!
           setTimeout(() => {
             const eMove = enemy.moves[Math.floor(Math.random() * enemy.moves.length)];
             document.getElementById("battleLog").innerText = `${enemy.name}의 ${eMove.name}! 화면을 눌러 막아내요!`;
@@ -1179,7 +1264,10 @@
                 if (player.hp <= 0) {
                   setTimeout(() => {
                     document.getElementById("playerSprite").classList.add("faint");
-                    document.getElementById("battleLog").innerText = `아깝다! 정말 멋지게 싸웠어! 다시 해볼까?`;
+                    const loseMsg = LOSE_MESSAGES[Math.floor(Math.random() * LOSE_MESSAGES.length)];
+                    document.getElementById("battleLog").innerText = `💙 ${loseMsg}`;
+                    playComfortSound();
+                    speak(loseMsg);
                     document.getElementById("btnRestart").style.display = "block";
                   }, 700);
                 } else {
